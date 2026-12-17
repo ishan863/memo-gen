@@ -1,0 +1,20 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function activeUser() {
+      let profile = firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data;
+      return request.auth != null &&
+        firestore.exists(/databases/(default)/documents/users/$(request.auth.uid)) &&
+        profile.active == true &&
+        profile.role in ['admin', 'coordinator', 'safety_officer', 'user'] &&
+        (!('phone' in profile) || request.auth.token.phone_number == profile.phone);
+    }
+    match /letters/{allPaths=**} {
+      allow read: if activeUser();
+      allow write: if activeUser() && request.resource != null &&
+        request.resource.size < 10 * 1024 * 1024 &&
+        request.resource.contentType == 'application/pdf';
+    }
+    match /{allPaths=**} { allow read, write: if false; }
+  }
+}

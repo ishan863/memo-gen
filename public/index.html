@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#10213a" />
+  <meta name="description" content="COOLFLEX Division Letter and Memo System" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/styles.css?v=7" />
+  <title>COOLFLEX — Division Letters</title>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><div class="brand-mark">C</div><div><strong>COOLFLEX</strong><span>DIVISION LETTER SYSTEM</span></div></div>
+      <div class="nav-label">Workspace</div>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button data-page="dashboard" class="nav-item active"><span class="nav-icon">▦</span>Overview</button>
+        <button data-page="records" class="nav-item"><span class="nav-icon">▤</span>Letters & memos</button>
+        <button data-page="issue" class="nav-item"><span class="nav-icon plus">＋</span>New issue</button>
+        <button data-page="employees" class="nav-item"><span class="nav-icon">♙</span>Employees</button>
+        <button data-page="reports" class="nav-item"><span class="nav-icon">▤</span>Reports</button>
+      </nav>
+      <div class="nav-label admin-label">Administration</div>
+      <nav class="main-nav"><button data-page="users" class="nav-item" hidden><span class="nav-icon">♙</span>Users &amp; access</button><button data-page="templates" class="nav-item"><span class="nav-icon">▧</span>Templates</button><button data-page="settings" class="nav-item"><span class="nav-icon">⚙</span>Settings</button></nav>
+      <div class="sidebar-bottom"><div class="avatar" id="sideAvatar">GH</div><div><strong id="userName">Division workspace</strong><span id="userRole">Loading profile…</span></div><span class="status-dot"></span></div>
+    </aside>
+    <div class="main-column">
+      <header class="topbar">
+        <button class="icon-button menu-toggle" id="menuToggle" aria-label="Open menu">☰</button>
+        <div class="crumb"><span>COOLFLEX</span><i>/</i><strong id="crumbPage">Overview</strong></div>
+        <div class="topbar-actions"><div class="secure-pill"><span class="secure-dot"></span><span id="connectionLabel">Firebase secure workspace</span></div><button class="button ghost sign-out" id="signOutButton">Sign out</button><div class="avatar small" id="userAvatar">GH</div></div>
+      </header>
+      <main id="app" tabindex="-1"></main>
+    </div>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="printRoot" aria-hidden="true"></div>
+  <input type="file" id="audioFile" accept="audio/*" hidden />
+  <script type="module" src="/app.js?v=7"></script>
+</body>
+</html>

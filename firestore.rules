@@ -1,0 +1,79 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function profilePath(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function validRole(role) { return role in ['admin', 'coordinator', 'safety_officer', 'user']; }
+    function activeUser() {
+      return signedIn() && exists(profilePath(request.auth.uid)) &&
+        get(profilePath(request.auth.uid)).data.active == true &&
+        validRole(get(profilePath(request.auth.uid)).data.role);
+    }
+    function admin() {
+      return activeUser() && get(profilePath(request.auth.uid)).data.role == 'admin';
+    }
+    function validNextReference() {
+      let counterPath = /databases/$(database)/documents/counters/letters;
+      let nextCounter = getAfter(counterPath);
+      return nextCounter.data.ref == request.resource.data.ref &&
+        nextCounter.data.ref == 'BRYN/' + (nextCounter.data.next < 10 ? '0' : '') + string(nextCounter.data.next) &&
+        (exists(counterPath)
+          ? nextCounter.data.next == get(counterPath).data.next + 1
+          : nextCounter.data.next == 8);
+    }
+
+    match /users/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || admin());
+      allow list: if admin();
+      allow create: if admin() &&
+        request.resource.data.keys().hasAll(['name', 'phone', 'role', 'active']) &&
+        request.resource.data.keys().hasOnly(['name', 'phone', 'role', 'designation', 'division', 'active', 'employeeCode', 'createdAt', 'createdBy']) &&
+        validRole(request.resource.data.role) &&
+        request.resource.data.active == true;
+      allow update: if admin() &&
+        validRole(request.resource.data.role) &&
+        (request.auth.uid != uid ||
+          (request.resource.data.role == 'admin' && request.resource.data.active == true));
+      allow delete: if false;
+    }
+
+    match /employees/{employeeId} {
+      allow read: if activeUser();
+      allow create, update, delete: if admin();
+    }
+
+    match /letters/{letterId} {
+      allow read: if activeUser();
+      allow create: if activeUser() && request.resource.data.createdBy == request.auth.uid &&
+        request.resource.data.status == 'Draft' &&
+        request.resource.data.keys().hasOnly(['ref', 'status', 'createdBy', 'createdByName', 'updatedBy', 'createdAt', 'documentType', 'reason', 'employee', 'incident', 'incidentDate', 'effectiveDate', 'duration', 'subject', 'paragraphs']) &&
+        validNextReference();
+      allow update: if activeUser() && resource.data.status == 'Draft' &&
+        request.resource.data.ref == resource.data.ref &&
+        request.resource.data.createdBy == resource.data.createdBy &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedBy', 'updatedAt', 'documentType', 'reason', 'employee', 'incident', 'incidentDate', 'effectiveDate', 'duration', 'subject', 'paragraphs', 'createdByName']) &&
+        ((resource.data.createdBy == request.auth.uid && request.resource.data.status == 'Draft') ||
+         (admin() && request.resource.data.status in ['Draft', 'Final']));
+      allow delete: if false;
+    }
+
+    match /counters/{counterId} {
+      allow get: if activeUser();
+      allow list, delete: if false;
+      allow create: if activeUser() && request.resource.data.next == 8 && request.resource.data.ref == 'BRYN/08';
+      allow update: if activeUser() && request.resource.data.next == resource.data.next + 1 &&
+        request.resource.data.ref == 'BRYN/' + (request.resource.data.next < 10 ? '0' : '') + string(request.resource.data.next);
+    }
+
+    match /auditLogs/{logId} {
+      allow create: if activeUser() && request.resource.data.actorId == request.auth.uid;
+      allow get, list: if admin();
+      allow update, delete: if false;
+    }
+
+    match /system/{documentId} {
+      allow read, write: if false;
+    }
+  }
+}
